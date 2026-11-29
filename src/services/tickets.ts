@@ -1,3 +1,4 @@
+import { API_URL } from "@/lib/apiUrl";
 import type { ApiResponse, PaginatedData } from "@/types/api";
 
 export const TICKET_ESTADOS = ["RESERVADO", "CONFIRMADO", "UTILIZADO", "CANCELADO"] as const;
@@ -60,7 +61,7 @@ export async function listTickets(
     if (params.sortOrder !== undefined) query.set("sortOrder", params.sortOrder);
 
     const queryString = query.size > 0 ? `?${query.toString()}` : "";
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/tickets${queryString}`);
+    const res = await fetch(`${API_URL}/tickets${queryString}`);
     const data = await res.json();
     return data;
   } catch (error) {
@@ -71,7 +72,7 @@ export async function listTickets(
 
 export async function getTicket(id: number): Promise<ApiResponse<Ticket>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/tickets/${id}`);
+    const res = await fetch(`${API_URL}/tickets/${id}`);
     const data = await res.json();
     return data;
   } catch (error) {
@@ -91,7 +92,7 @@ export async function patchTicket(
       payload.fechaValidacionPuerta = updatedFields.fechaValidacionPuerta;
     }
 
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/tickets/${id}`, {
+    const res = await fetch(`${API_URL}/tickets/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -108,7 +109,7 @@ export async function patchTicket(
 
 export async function deleteTicket(id: number): Promise<ApiResponse<Ticket>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/tickets/${id}`, {
+    const res = await fetch(`${API_URL}/tickets/${id}`, {
       method: "DELETE",
     });
     const data = await res.json();
@@ -121,7 +122,7 @@ export async function deleteTicket(id: number): Promise<ApiResponse<Ticket>> {
 
 export async function createTicket(payload: CreateTicketPayload): Promise<ApiResponse<Ticket>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/tickets`, {
+    const res = await fetch(`${API_URL}/tickets`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
