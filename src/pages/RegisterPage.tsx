@@ -1,11 +1,13 @@
 // src/pages/RegisterPage.tsx
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/features/AuthContext";
+import { getRedirectPath } from "@/features/auth/authRedirect";
 
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
   const [dni, setDni] = useState("");
@@ -15,6 +17,8 @@ export function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
 
+  const redirectTo = getRedirectPath(location.state);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
@@ -22,7 +26,7 @@ export function RegisterPage() {
     if (password !== confirm) return setError("Las contraseñas no coinciden");
 
     const res = await register(nombre, apellido, dni, telefono, email, password);
-    if (res.ok) void navigate("/");
+    if (res.ok) void navigate(redirectTo, { replace: true });
     else setError(res.error ?? "Error");
   }
 
@@ -100,7 +104,7 @@ export function RegisterPage() {
 
       <p className="mt-4 text-base text-on-surface-variant">
         ¿Ya tenés cuenta?&nbsp;{" "}
-        <Link to="/login" className="text-[#ffb0ca]">
+        <Link to="/login" state={location.state} className="text-[#ffb0ca]">
           Ingresá
         </Link>
       </p>

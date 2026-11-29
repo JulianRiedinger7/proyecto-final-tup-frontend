@@ -48,11 +48,20 @@ test.describe("Tickets - flujo crítico", () => {
   let espectador: EspectadorCreado | undefined;
   let ticketId: number | undefined;
 
-  test.beforeEach(async ({ request }) => {
+  test.beforeEach(async ({ page, request }) => {
     const sufijo = Date.now().toString().slice(-6);
     evento = await crearEventoFuturo(request, sufijo);
     espectador = await crearEspectador(request, sufijo);
     ticketId = undefined;
+
+    const session = JSON.stringify({
+      id: "e2e-user",
+      nombre: "Usuario E2E",
+      email: "admin@circuitovivo.com",
+    });
+    await page.addInitScript(
+      `window.localStorage.setItem("cv_session", ${JSON.stringify(session)});`,
+    );
   });
 
   test.afterEach(async ({ request }) => {

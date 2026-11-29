@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { AuthContext, type User, type Result } from "./AuthContext";
+import { DEMO_USER_SEED } from "@/features/auth/demoUser";
 import { createEspectador } from "@/services/espectadores";
 
 type StoredUser = User & {
@@ -21,6 +22,17 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
+function readUsers(): StoredUser[] {
+  const users = read<StoredUser[]>(USERS_KEY, []);
+  if (users.some((u) => u.email === DEMO_USER_SEED.email)) {
+    return users;
+  }
+
+  const seededUsers: StoredUser[] = [{ ...DEMO_USER_SEED }, ...users];
+  localStorage.setItem(USERS_KEY, JSON.stringify(seededUsers));
+  return seededUsers;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => read<User | null>(SESSION_KEY, null));
 
@@ -37,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
   ): Promise<Result> {
-    const users = read<StoredUser[]>(USERS_KEY, []);
+    const users = readUsers();
     const mail = email.trim().toLowerCase();
 
     if (users.some((u) => u.email === mail)) {
@@ -79,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function login(email: string, password: string): Result {
-    const users = read<StoredUser[]>(USERS_KEY, []);
+    const users = readUsers();
     const mail = email.trim().toLowerCase();
     const found = users.find((u) => u.email === mail && u.password === password);
 
@@ -100,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const updated: User = { ...user, espectadorId: id };
     startSession(updated);
 
-    const users = read<StoredUser[]>(USERS_KEY, []);
+    const users = readUsers();
     const index = users.findIndex((u) => u.id === user.id);
     if (index === -1) return;
 
