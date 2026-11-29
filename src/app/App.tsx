@@ -3,6 +3,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/auth/PublicOnlyRoute";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { EspectadoresDetailPage } from "@/pages/EspectadoresDetailPage";
+import { EspectadoresPage } from "@/pages/EspectadoresPage";
 import { EventoDetailPage, EventoFormPage } from "@/pages/EventoPages";
 import { EventosPage } from "@/pages/EventosPage";
 import { HomePage } from "@/pages/HomePage";
@@ -30,7 +31,7 @@ export function App() {
           <Route path="eventos/:eventoId" element={<EventoDetailPage />} />
           <Route path="tickets" element={<TicketsPage />} />
           <Route path="tickets/:ticketId" element={<TicketDetailPage />} />
-          <Route path="espectadores" element={<EspectadoresDetailPage />} />
+          <Route path="espectadores" element={<EspectadoresPage />} />
           <Route path="espectadores/:espectadorId" element={<EspectadoresDetailPage />} />
           <Route path="perfil" element={<PerfilEspectadorPage />} />
         </Route>

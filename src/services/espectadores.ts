@@ -76,6 +76,19 @@ export async function patchEspectador(
   }
 }
 
+export async function deleteEspectador(id: number): Promise<ApiResponse<Espectador>> {
+  try {
+    const res = await fetch(`${API_URL}/espectadores/${id}`, {
+      method: "DELETE",
+    });
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.error("Error al eliminar espectador:", error);
+    return { msg: "Error al eliminar espectador", code: 500 };
+  }
+}
+
 export async function createEspectador(
   payload: CreateEspectadorPayload,
 ): Promise<ApiResponse<Espectador>> {

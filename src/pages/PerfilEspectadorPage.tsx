@@ -1,16 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router";
 import { useAuth } from "@/features/AuthContext";
+import { EspectadorForm } from "@/features/espectadores/components/EspectadorForm";
 import {
   createEspectador,
   getEspectador,
   patchEspectador,
   type Espectador,
-  type PatchEspectadorPayload,
 } from "@/services/espectadores";
 import { listTickets, type Ticket } from "@/services/tickets";
-
-const input = "rounded-lg bg-surface-container-high px-4 py-2 text-white";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
 function esProximo(ticket: Ticket) {
   if (ticket.estado === "CANCELADO" || ticket.estado === "UTILIZADO") return false;
@@ -50,16 +48,11 @@ function Eventos({ titulo, items }: { titulo: string; items: Ticket[] }) {
 
 export function PerfilEspectadorPage() {
   const { user, linkEspectador } = useAuth();
-  const [nombre, setNombre] = useState(user?.nombre ?? "");
-  const [apellido, setApellido] = useState("");
-  const [dni, setDni] = useState("");
-  const [telefono, setTelefono] = useState("");
   const [espectador, setEspectador] = useState<Espectador | null>(null);
   const [proximos, setProximos] = useState<Ticket[]>([]);
   const [vistos, setVistos] = useState<Ticket[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(Boolean(user?.espectadorId));
-  const [submitting, setSubmitting] = useState(false);
   const [editando, setEditando] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -95,69 +88,9 @@ export function PerfilEspectadorPage() {
     };
   }, [user?.espectadorId, refreshKey]);
 
-  function validarCampos() {
-    if (!nombre.trim() || !apellido.trim()) return "Completá nombre y apellido";
-    if (!/^\d{7,8}$/.test(dni.trim())) return "El DNI debe tener 7 u 8 dígitos";
-    if (!/^\+?\d[\d\s]{6,14}$/.test(telefono.trim())) return "Teléfono inválido";
-    return null;
-  }
-
   function abrirEdicion() {
-    setNombre(espectador?.nombre ?? "");
-    setApellido(espectador?.apellido ?? "");
-    setDni(espectador?.dni ?? "");
-    setTelefono(espectador?.telefono ?? "");
     setError("");
     setEditando(true);
-  }
-
-  async function handleEdit(e: FormEvent) {
-    e.preventDefault();
-    if (!user?.espectadorId) return;
-
-    const mensaje = validarCampos();
-    if (mensaje) return setError(mensaje);
-
-    const payload: PatchEspectadorPayload = {
-      nombre: nombre.trim(),
-      apellido: apellido.trim(),
-      dni: dni.trim(),
-      telefono: telefono.trim(),
-    };
-
-    setError("");
-    setSubmitting(true);
-    const response = await patchEspectador(user.espectadorId, payload);
-    setSubmitting(false);
-
-    if (response.code >= 400) return setError(response.msg);
-    setEditando(false);
-    setLoading(true);
-    setRefreshKey((key) => key + 1);
-  }
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-
-    const mensaje = validarCampos();
-    if (mensaje) return setError(mensaje);
-
-    setError("");
-    setSubmitting(true);
-    const response = await createEspectador({
-      nombre: nombre.trim(),
-      apellido: apellido.trim(),
-      email: user?.email ?? "",
-      dni: dni.trim(),
-      telefono: telefono.trim(),
-      createdAt: new Date(),
-      isActive: true,
-    });
-    setSubmitting(false);
-
-    if (response.code >= 400 || !response.data?.id) return setError(response.msg);
-    setLoading(true);
-    linkEspectador(response.data.id);
   }
 
   if (!user) return <p className="mx-auto max-w-sm px-4 py-12">Ingresá para ver tu perfil.</p>;
@@ -174,58 +107,10 @@ export function PerfilEspectadorPage() {
 
   if (!user.espectadorId || esEdicion) {
     return (
-      <form
-        onSubmit={esEdicion ? handleEdit : handleSubmit}
-        className="mx-auto flex max-w-sm flex-col gap-4 px-4 py-12"
-      >
+      <div className="mx-auto flex max-w-sm flex-col gap-4 px-4 py-12">
         <h1 className="text-3xl font-bold !text-white">
           {esEdicion ? "Editar usuario" : "Completá tu perfil"}
         </h1>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="nombre" className="text-sm text-on-surface-variant">
-            Nombre
-          </label>
-          <input
-            id="nombre"
-            required
-            placeholder="Nombre"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            className={input}
-          />
-        </div>
-        <label htmlFor="nombre" className="text-sm text-on-surface-variant">
-          Apellido
-        </label>
-        <input
-          required
-          placeholder="Apellido"
-          value={apellido}
-          onChange={(e) => setApellido(e.target.value)}
-          className={input}
-        />
-        <label htmlFor="nombre" className="text-sm text-on-surface-variant">
-          DNI
-        </label>
-        <input
-          required
-          inputMode="numeric"
-          placeholder="DNI"
-          value={dni}
-          onChange={(e) => setDni(e.target.value)}
-          className={input}
-        />
-        <label htmlFor="nombre" className="text-sm text-on-surface-variant">
-          Teléfono
-        </label>
-        <input
-          required
-          type="tel"
-          placeholder="Teléfono"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-          className={input}
-        />
         <p className="text-sm text-on-surface-variant">Email: {user.email}</p>
         {esEdicion && faltantes.length > 0 && (
           <p className="text-sm text-on-surface-variant">
@@ -233,25 +118,52 @@ export function PerfilEspectadorPage() {
           </p>
         )}
         {error && <p className="text-sm text-red-400">{error}</p>}
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-full bg-primary-container px-5 py-2 font-semibold text-surface"
-          >
-            {submitting ? "Guardando..." : esEdicion ? "Guardar cambios" : "Completar perfil"}
-          </button>
-          {esEdicion && (
-            <button
-              type="button"
-              onClick={() => setEditando(false)}
-              className="rounded-full px-5 py-2 font-semibold text-on-surface-variant"
-            >
-              Cancelar
-            </button>
-          )}
-        </div>
-      </form>
+
+        <EspectadorForm
+          key={esEdicion ? `edit-${user.espectadorId}` : "create"}
+          submitLabel={esEdicion ? "Guardar cambios" : "Completar perfil"}
+          initialValues={{
+            nombre: esEdicion ? (espectador?.nombre ?? "") : (user.nombre ?? ""),
+            apellido: esEdicion ? (espectador?.apellido ?? "") : "",
+            email: user.email ?? "",
+            dni: esEdicion ? (espectador?.dni ?? "") : "",
+            telefono: esEdicion ? (espectador?.telefono ?? "") : "",
+            isActive: espectador?.isActive ?? true,
+          }}
+          onCancel={esEdicion ? () => setEditando(false) : undefined}
+          onSave={async (values) => {
+            if (esEdicion && user.espectadorId) {
+              const response = await patchEspectador(user.espectadorId, {
+                nombre: values.nombre,
+                apellido: values.apellido,
+                dni: values.dni,
+                telefono: values.telefono,
+              });
+              if (response.code >= 400) return response.msg;
+
+              setEditando(false);
+              setLoading(true);
+              setRefreshKey((key) => key + 1);
+              return null;
+            }
+
+            const response = await createEspectador({
+              nombre: values.nombre,
+              apellido: values.apellido,
+              email: user.email ?? "",
+              dni: values.dni,
+              telefono: values.telefono,
+              createdAt: new Date(),
+              isActive: true,
+            });
+            if (response.code >= 400 || !response.data?.id) return response.msg;
+
+            setLoading(true);
+            linkEspectador(response.data.id);
+            return null;
+          }}
+        />
+      </div>
     );
   }
 
