@@ -1,3 +1,4 @@
+import { API_URL } from "@/lib/apiUrl";
 import type { ApiResponse, PaginatedData } from "@/types/api";
 
 export type Evento = {
@@ -34,7 +35,7 @@ export async function listEventos(
     if (params.sortOrder) query.set("sortOrder", params.sortOrder);
 
     const queryString = query.size > 0 ? `?${query.toString()}` : "";
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/eventos${queryString}`);
+    const res = await fetch(`${API_URL}/eventos${queryString}`);
     const data = await res.json();
     return data;
   } catch (error) {
@@ -45,7 +46,7 @@ export async function listEventos(
 
 export async function getEvento(id: number): Promise<ApiResponse<Evento>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/eventos/${id}`);
+    const res = await fetch(`${API_URL}/eventos/${id}`);
     return await res.json();
   } catch (error) {
     console.error("Error al obtener evento:", error);
@@ -55,7 +56,7 @@ export async function getEvento(id: number): Promise<ApiResponse<Evento>> {
 
 export async function createEvento(payload: EventoPayload): Promise<ApiResponse<Evento>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/eventos`, {
+    const res = await fetch(`${API_URL}/eventos`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -72,7 +73,7 @@ export async function patchEvento(
   payload: Partial<EventoPayload>,
 ): Promise<ApiResponse<Evento>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/eventos/${id}`, {
+    const res = await fetch(`${API_URL}/eventos/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

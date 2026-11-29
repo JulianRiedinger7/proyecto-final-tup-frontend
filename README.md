@@ -41,6 +41,10 @@ Copiar `.env.example` a `.env` y completar las variables requeridas para el ento
 
 Las versiones de Node.js y pnpm utilizadas en el desarrollo deben respetar los requisitos declarados por las dependencias y la configuración del proyecto.
 
+### Variables de entorno en Vercel
+
+- `VITE_API_URL`: URL base de la API desplegada. Como es una variable `VITE_*`, se inyecta en tiempo de build; si se modifica, requiere un nuevo deploy.
+
 ## Usuario de prueba (Demo)
 
 Las secciones de gestión (`/eventos`, `/tickets`, `/espectadores` y `/perfil`) requieren sesión iniciada. Además del registro libre desde `/registro`, el frontend incluye una cuenta demo precargada para pruebas rápidas:

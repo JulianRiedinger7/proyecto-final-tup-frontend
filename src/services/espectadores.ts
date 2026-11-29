@@ -1,3 +1,4 @@
+import { API_URL } from "@/lib/apiUrl";
 import type { ApiResponse, PaginatedData } from "@/types/api";
 
 export type Espectador = {
@@ -35,7 +36,7 @@ export async function listEspectadores(
     if (params.limit !== undefined) query.set("limit", String(params.limit));
 
     const queryString = query.size > 0 ? `?${query.toString()}` : "";
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/espectadores${queryString}`);
+    const res = await fetch(`${API_URL}/espectadores${queryString}`);
     const data = await res.json();
     return data;
   } catch (error) {
@@ -46,7 +47,7 @@ export async function listEspectadores(
 
 export async function getEspectador(id: number): Promise<ApiResponse<Espectador>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/espectadores/${id}`);
+    const res = await fetch(`${API_URL}/espectadores/${id}`);
     return await res.json();
   } catch (error) {
     console.error("Error al obtener espectador:", error);
@@ -61,7 +62,7 @@ export async function patchEspectador(
   updatedFields: PatchEspectadorPayload,
 ): Promise<ApiResponse<Espectador>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/espectadores/${id}`, {
+    const res = await fetch(`${API_URL}/espectadores/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -79,7 +80,7 @@ export async function createEspectador(
   payload: CreateEspectadorPayload,
 ): Promise<ApiResponse<Espectador>> {
   try {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/espectadores`, {
+    const res = await fetch(`${API_URL}/espectadores`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
