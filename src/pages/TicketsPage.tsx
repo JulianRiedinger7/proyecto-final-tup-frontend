@@ -1,10 +1,52 @@
-import { listTickets, type Ticket } from "@/services/tickets";
+import { ExportPdfButton } from "@/components/ExportPdfButton";
+import { listTickets, type Ticket, type TicketEstado } from "@/services/tickets";
 import { DataTable } from "@/components/ui/DataTable";
 import { PageSizeSelector } from "@/components/ui/PageSizeSelector";
 import { Pagination } from "@/components/Pagination";
 import { CreateTicketModal } from "@/features/tickets/components/CreateTicketModal";
+import {
+  fetchAllPaginated,
+  formatCurrencyArs,
+  formatReportDateTime,
+  type ReportColumn,
+} from "@/lib/exportReport";
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+
+const TICKET_ESTADO_LABELS: Record<TicketEstado, string> = {
+  RESERVADO: "Reservado",
+  CONFIRMADO: "Confirmado",
+  UTILIZADO: "Utilizado",
+  CANCELADO: "Cancelado",
+};
+
+const TICKET_REPORT_COLUMNS: ReportColumn<Ticket>[] = [
+  { header: "ID", accessor: (ticket) => ticket.id, align: "right" },
+  { header: "Código QR", accessor: (ticket) => ticket.codigoQr },
+  { header: "Evento", accessor: (ticket) => ticket.evento.titulo },
+  { header: "Lugar", accessor: (ticket) => ticket.evento.lugar },
+  {
+    header: "Fecha del evento",
+    accessor: (ticket) => formatReportDateTime(ticket.evento.fechaHora),
+  },
+  {
+    header: "Espectador",
+    accessor: (ticket) => `${ticket.espectador.nombre} ${ticket.espectador.apellido}`.trim(),
+  },
+  {
+    header: "Precio",
+    accessor: (ticket) => formatCurrencyArs(ticket.precioUnitario),
+    align: "right",
+  },
+  {
+    header: "Estado",
+    accessor: (ticket) => TICKET_ESTADO_LABELS[ticket.estado] ?? ticket.estado,
+  },
+  {
+    header: "Validación puerta",
+    accessor: (ticket) => formatReportDateTime(ticket.fechaValidacionPuerta, "Sin validar"),
+  },
+];
 
 export function TicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -13,6 +55,7 @@ export function TicketsPage() {
   const [pageSize, setPageSize] = useState<number>(10);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
   const [reloadKey, setReloadKey] = useState<number>(0);
   const [creationMessage, setCreationMessage] = useState<string | null>(null);
@@ -95,6 +138,14 @@ export function TicketsPage() {
               setCurrentPage(1);
             }}
           />
+          <ExportPdfButton
+            fileName="tickets"
+            title="Reporte de Tickets"
+            subtitle="Listado de entradas emitidas y estado de validación"
+            columns={TICKET_REPORT_COLUMNS}
+            getData={() => fetchAllPaginated((page, limit) => listTickets({ page, limit }))}
+            onError={setExportError}
+          />
           <button
             type="button"
             onClick={() => {
@@ -108,6 +159,15 @@ export function TicketsPage() {
           </button>
         </div>
       </header>
+
+      {exportError && (
+        <p
+          className="mb-6 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200"
+          role="alert"
+        >
+          {exportError}
+        </p>
+      )}
 
       {creationMessage && (
         <div

@@ -1,50 +1,37 @@
+import { ExportPdfButton } from "@/components/ExportPdfButton";
 import { Pagination } from "@/components/Pagination";
 import { PageSizeSelector } from "@/components/ui/PageSizeSelector";
+import {
+  fetchAllPaginated,
+  formatCurrencyArs,
+  formatReportDateTime,
+  type ReportColumn,
+  type ReportFilterInfo,
+} from "@/lib/exportReport";
 import { listEventos, type Evento } from "@/services/eventos";
-import { Download, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-const REPORT_PAGE_SIZE = 100;
-
-function csvCell(value: string | number) {
-  const text = String(value);
-  const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
-  return `"${safeText.replaceAll('"', '""')}"`;
-}
-
-function downloadCsv(eventos: Evento[]) {
-  const headers = [
-    "ID",
-    "Título",
-    "Descripción",
-    "Fecha y hora",
-    "Sala o lugar",
-    "Aforo máximo",
-    "Cupo reservas web",
-    "Precio preventa",
-    "Precio puerta",
-  ];
-  const rows = eventos.map((evento) => [
-    evento.id,
-    evento.titulo,
-    evento.descripcion,
-    evento.fechaHora,
-    evento.lugar,
-    evento.aforoMaximo,
-    evento.cupoReservasWeb,
-    evento.precioPreventa,
-    evento.precioPuerta,
-  ]);
-  const content = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `reporte-eventos-${new Date().toISOString().slice(0, 10)}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const EVENTO_REPORT_COLUMNS: ReportColumn<Evento>[] = [
+  { header: "ID", accessor: (evento) => evento.id, align: "right" },
+  { header: "Título", accessor: (evento) => evento.titulo },
+  { header: "Descripción", accessor: (evento) => evento.descripcion },
+  { header: "Fecha y hora", accessor: (evento) => formatReportDateTime(evento.fechaHora) },
+  { header: "Sala o lugar", accessor: (evento) => evento.lugar },
+  { header: "Aforo máximo", accessor: (evento) => evento.aforoMaximo, align: "right" },
+  { header: "Cupo reservas web", accessor: (evento) => evento.cupoReservasWeb, align: "right" },
+  {
+    header: "Precio preventa",
+    accessor: (evento) => formatCurrencyArs(evento.precioPreventa),
+    align: "right",
+  },
+  {
+    header: "Precio puerta",
+    accessor: (evento) => formatCurrencyArs(evento.precioPuerta),
+    align: "right",
+  },
+];
 
 export function EventosPage() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -52,7 +39,6 @@ export function EventosPage() {
   const [tituloInput, setTituloInput] = useState("");
   const [lugarInput, setLugarInput] = useState("");
   const [filters, setFilters] = useState({ titulo: "", lugar: "" });
-  const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [result, setResult] = useState<{
     requestKey: string;
@@ -118,45 +104,10 @@ export function EventosPage() {
     };
   }, [currentPage, pageSize, filters, requestKey]);
 
-  async function handleExport() {
-    if (exporting) return;
-    setExporting(true);
-    setExportError(null);
-    try {
-      const firstResponse = await listEventos({
-        page: 1,
-        limit: REPORT_PAGE_SIZE,
-        titulo: filters.titulo,
-        lugar: filters.lugar,
-      });
-      if (firstResponse.code >= 400 || !firstResponse.data) {
-        throw new Error(firstResponse.msg || "No se pudo generar el reporte.");
-      }
-
-      const allEventos = [...firstResponse.data.items];
-      const pageCount = Math.ceil(firstResponse.data.total / REPORT_PAGE_SIZE);
-      for (let page = 2; page <= pageCount; page += 1) {
-        const response = await listEventos({
-          page,
-          limit: REPORT_PAGE_SIZE,
-          titulo: filters.titulo,
-          lugar: filters.lugar,
-        });
-        if (response.code >= 400 || !response.data) {
-          throw new Error(response.msg || "No se pudo completar el reporte.");
-        }
-        allEventos.push(...response.data.items);
-      }
-      downloadCsv(allEventos);
-    } catch (exportFailure) {
-      console.error("Error al exportar el reporte de eventos:", exportFailure);
-      setExportError(
-        exportFailure instanceof Error ? exportFailure.message : "No se pudo generar el reporte.",
-      );
-    } finally {
-      setExporting(false);
-    }
-  }
+  const activeReportFilters: ReportFilterInfo[] = [
+    ...(filters.titulo ? [{ label: "Título", value: filters.titulo }] : []),
+    ...(filters.lugar ? [{ label: "Sala o lugar", value: filters.lugar }] : []),
+  ];
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
@@ -183,15 +134,24 @@ export function EventosPage() {
               setCurrentPage(1);
             }}
           />
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={exporting}
-            className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-50"
-          >
-            <Download aria-hidden="true" size={16} />
-            {exporting ? "Exportando..." : "Exportar reporte"}
-          </button>
+          <ExportPdfButton
+            fileName="eventos"
+            title="Reporte de Eventos"
+            subtitle="Cartelera y capacidades registradas en Circuito Vivo"
+            columns={EVENTO_REPORT_COLUMNS}
+            filters={activeReportFilters}
+            getData={() =>
+              fetchAllPaginated((page, limit) =>
+                listEventos({
+                  page,
+                  limit,
+                  titulo: filters.titulo,
+                  lugar: filters.lugar,
+                }),
+              )
+            }
+            onError={setExportError}
+          />
           <Link
             to="/eventos/nuevo"
             className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-4 py-2 text-sm font-semibold text-surface transition-opacity hover:opacity-90"
