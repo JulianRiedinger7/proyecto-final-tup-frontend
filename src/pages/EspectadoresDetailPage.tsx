@@ -1,7 +1,26 @@
+import { ExportPdfButton } from "@/components/ExportPdfButton";
+import { fetchAllPaginated, formatReportDateTime, type ReportColumn } from "@/lib/exportReport";
 import { getEspectador, listEspectadores, type Espectador } from "@/services/espectadores";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { formatDate } from "./TicketDetailPage";
+
+const ESPECTADOR_REPORT_COLUMNS: ReportColumn<Espectador>[] = [
+  { header: "ID", accessor: (espectador) => espectador.id, align: "right" },
+  { header: "Nombre", accessor: (espectador) => espectador.nombre },
+  { header: "Apellido", accessor: (espectador) => espectador.apellido },
+  { header: "Email", accessor: (espectador) => espectador.email },
+  { header: "DNI", accessor: (espectador) => espectador.dni },
+  { header: "Teléfono", accessor: (espectador) => espectador.telefono },
+  {
+    header: "Fecha de alta",
+    accessor: (espectador) => formatReportDateTime(espectador.createdAt),
+  },
+  {
+    header: "Estado",
+    accessor: (espectador) => (espectador.isActive ? "Activo" : "Inactivo"),
+  },
+];
 
 type Resultado = {
   clave: string;
@@ -13,6 +32,7 @@ type Resultado = {
 export function EspectadoresDetailPage() {
   const { espectadorId } = useParams<{ espectadorId: string }>();
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const clave = espectadorId ?? "todos";
   const id = espectadorId === undefined ? null : Number(espectadorId);
@@ -122,8 +142,31 @@ export function EspectadoresDetailPage() {
 
   return (
     <section className="mx-auto max-w-4xl px-4 py-12">
-      <h1 className="mb-6 text-3xl font-bold !text-white">Espectadores inscriptos</h1>
+      <header className="mb-6 flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 font-label-sm text-xs tracking-[0.18em] text-primary uppercase">
+            Gestión
+          </p>
+          <h1 className="text-3xl font-bold !text-white">Espectadores inscriptos</h1>
+        </div>
+        <ExportPdfButton
+          fileName="espectadores"
+          title="Reporte de Espectadores"
+          subtitle="Listado de espectadores registrados en Circuito Vivo"
+          columns={ESPECTADOR_REPORT_COLUMNS}
+          getData={() => fetchAllPaginated((page, limit) => listEspectadores({ page, limit }))}
+          onError={setExportError}
+        />
+      </header>
 
+      {exportError && (
+        <p
+          className="mb-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200"
+          role="alert"
+        >
+          {exportError}
+        </p>
+      )}
       {loading && <p className="text-on-surface-variant">Cargando...</p>}
       {error && (
         <p className="text-sm text-red-400" role="alert">
