@@ -1,5 +1,10 @@
 import { EspectadorForm } from "@/features/espectadores/components/EspectadorForm";
-import { getEspectador, patchEspectador, type Espectador } from "@/services/espectadores";
+import {
+  deleteEspectador,
+  getEspectador,
+  patchEspectador,
+  type Espectador,
+} from "@/services/espectadores";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { formatDate } from "./TicketDetailPage";
@@ -14,7 +19,6 @@ export function EspectadoresDetailPage() {
   const { espectadorId } = useParams<{ espectadorId: string }>();
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [editando, setEditando] = useState(false);
-  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
 
   const clave = espectadorId ?? "";
   const id = espectadorId === undefined ? NaN : Number(espectadorId);
@@ -55,6 +59,35 @@ export function EspectadoresDetailPage() {
     };
   }, [clave, id, idInvalido]);
 
+  async function handleDeleteEspectador() {
+    if (!espectador) return;
+    const confirmed = window.confirm(
+      "¿Estás seguro de que deseas eliminar este espectador? Esta acción no se puede deshacer.",
+    );
+    if (!confirmed) return;
+
+    try {
+      const response = await deleteEspectador(espectador.id);
+      if (response.code >= 400) {
+        setResultado({
+          clave,
+          espectador,
+          error: response.msg || "No se pudo eliminar el espectador.",
+        });
+        return;
+      }
+      setEditando(false);
+      setResultado({ clave, espectador: null, error: null });
+    } catch (deleteError) {
+      console.error("Error al eliminar espectador:", deleteError);
+      setResultado({
+        clave,
+        espectador,
+        error: "No se pudo eliminar el espectador.",
+      });
+    }
+  }
+
   return (
     <section className="mx-auto max-w-4xl px-4 py-12">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -62,34 +95,24 @@ export function EspectadoresDetailPage() {
           <h1 className="text-3xl font-bold !text-white">
             {espectador ? `${espectador.nombre} ${espectador.apellido}` : "Espectador"}
           </h1>
-          {updateMessage && (
-            <div
-              className="mt-3 flex items-center gap-4 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200"
-              role="status"
-            >
-              <p>{updateMessage}</p>
-              <button
-                type="button"
-                onClick={() => setUpdateMessage(null)}
-                aria-label="Cerrar aviso"
-                className="text-xs font-semibold text-emerald-100 hover:underline"
-              >
-                Cerrar
-              </button>
-            </div>
-          )}
         </div>
         {espectador && !editando && (
-          <button
-            type="button"
-            onClick={() => {
-              setUpdateMessage(null);
-              setEditando(true);
-            }}
-            className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold !text-white transition-colors hover:border-primary/60 hover:text-primary"
-          >
-            Editar espectador
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setEditando(true)}
+              className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold !text-white transition-colors hover:border-primary/60 hover:text-primary"
+            >
+              Editar espectador
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteEspectador}
+              className="rounded-md border border-red-400/60 bg-red-400/10 px-4 py-2 text-sm text-red-200 hover:bg-red-400/20"
+            >
+              Eliminar
+            </button>
+          </div>
         )}
       </header>
 
@@ -98,6 +121,9 @@ export function EspectadoresDetailPage() {
         <p className="text-sm text-red-400" role="alert">
           {error}
         </p>
+      )}
+      {!loading && !error && actual && !espectador && (
+        <p className="text-sm text-on-surface-variant">No encontramos el espectador solicitado.</p>
       )}
 
       {espectador && editando && (
@@ -134,7 +160,6 @@ export function EspectadoresDetailPage() {
 
                 setResultado({ clave, espectador: response.data, error: null });
                 setEditando(false);
-                setUpdateMessage("Espectador actualizado correctamente.");
                 return null;
               }}
             />
